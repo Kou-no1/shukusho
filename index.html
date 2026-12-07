@@ -1,233 +1,310 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="ja">
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>画像一括縮小ツール</title>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
-<style>
-*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
-:root {
-  --bg: #0f0f0d; --surface: #1a1a17; --surface2: #242420;
-  --border: rgba(255,255,255,0.08); --border2: rgba(255,255,255,0.15);
-  --text: #f0ede6; --text-muted: #8a8780; --text-dim: #4a4844;
-  --accent: #c8b97a; --accent-dim: rgba(200,185,122,0.12);
-  --success: #70c89a;
-}
-html, body { height: 100%; background: var(--bg); color: var(--text); font-family: sans-serif; font-size: 13px; overflow: hidden; }
-
-header {
-  display: flex; align-items: center; padding: 10px 20px; border-bottom: 1px solid var(--border); background: var(--bg);
-}
-header h1 { font-size: 14px; font-weight: 600; letter-spacing: 0.05em; }
-
-.app-body { display: flex; height: calc(100vh - 45px); }
-
-#file-panel { width: 220px; border-right: 1px solid var(--border); display: flex; flex-direction: column; background: var(--surface); }
-#file-list { flex: 1; overflow-y: auto; padding: 10px; }
-.file-item {
-  display: flex; align-items: center; gap: 8px; padding: 8px; border-radius: 6px; cursor: pointer;
-  margin-bottom: 4px; border: 1px solid transparent; transition: 0.2s;
-}
-.file-item:hover { background: var(--surface2); }
-.file-item.active { background: var(--accent-dim); border-color: var(--accent); }
-.file-thumb { width: 40px; height: 40px; object-fit: cover; border-radius: 3px; background: #000; flex-shrink: 0; }
-.file-info { min-width: 0; flex: 1; }
-.file-name { font-size: 10px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.file-meta { font-size: 9px; color: var(--text-dim); }
-
-#main-area { flex: 1; background: #080807; display: flex; align-items: center; justify-content: center; position: relative; padding: 20px; }
-#preview-img { max-width: 100%; max-height: 100%; box-shadow: 0 0 40px rgba(0,0,0,0.5); display: none; }
-#empty-msg { color: var(--text-dim); text-align: center; }
-
-#sidebar { width: 250px; border-left: 1px solid var(--border); padding: 20px; display: flex; flex-direction: column; gap: 24px; overflow-y: auto; }
-.section-title { font-size: 10px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.1em; margin-bottom: 12px; border-bottom: 1px solid var(--border); padding-bottom: 5px; }
-
-.ctrl-group { background: var(--surface2); padding: 15px; border-radius: 8px; }
-.val-row { display: flex; justify-content: space-between; margin-bottom: 10px; }
-.val-label { font-size: 11px; color: var(--text-muted); }
-.val-num { color: var(--accent); font-weight: bold; }
-input[type=range] { width: 100%; cursor: pointer; accent-color: var(--accent); }
-
-.res-box { font-family: monospace; font-size: 11px; color: var(--text-dim); margin-top: 10px; line-height: 1.5; }
-.res-box span { color: var(--success); }
-
-.btn { width: 100%; padding: 12px; border-radius: 6px; border: none; cursor: pointer; font-size: 11px; font-weight: bold; transition: 0.2s; }
-.btn-primary { background: var(--accent); color: #000; }
-.btn-primary:disabled { opacity: 0.3; cursor: not-allowed; }
-.btn-outline { background: transparent; color: var(--text-muted); border: 1px solid var(--border2); }
-
-#file-input { display: none; }
-</style>
-</head>
-<body>
-
-<header>
-  <h1>画像一括縮小 (比例維持)</h1>
-</header>
-
-<div class="app-body">
-  <div id="file-panel">
-    <div style="padding:10px; border-bottom:1px solid var(--border)">
-      <button class="btn btn-outline" onclick="document.getElementById('file-input').click()">+ 画像を追加</button>
-    </div>
-    <div id="file-list"></div>
-    <div style="padding:10px; border-top:1px solid var(--border)">
-      <button class="btn btn-outline" id="zip-btn" disabled>一括 ZIP 保存</button>
-    </div>
-  </div>
-
-  <div id="main-area">
-    <div id="empty-msg">画像をドロップするか、追加してください</div>
-    <img id="preview-img">
-  </div>
-
-  <div id="sidebar">
-    <section>
-      <div class="section-title">リサイズ設定</div>
-      <div class="ctrl-group">
-        <div class="val-row">
-          <span class="val-label">縮小率</span>
-          <span class="val-num" id="v-scale">50%</span>
-        </div>
-        <input type="range" id="r-scale" min="1" max="100" value="50">
-        
-        <div class="res-box" id="res-info">
-          元サイズ: ---<br>
-          縮小後: <span>---</span>
-        </div>
-      </div>
-    </section>
-
-    <section style="margin-top: auto;">
-      <button class="btn btn-primary" id="dl-btn" disabled>選択中の画像を保存</button>
-      <div style="height:8px"></div>
-      <button class="btn btn-outline" onclick="location.reload()">リストをクリア</button>
-    </section>
-  </div>
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="画像を端末内でまとめて縮小・変換・ZIP保存できる無料ツール"><meta name="theme-color" content="#ffffff"><title>画像一括縮小ツール</title><style>
+:root{color-scheme:light;--bg:#f1f5f9;--paper:#fff;--ink:#17263a;--muted:#526278;--line:#cbd5e1;--accent:#1559a5;--accent-light:#eaf3ff;--focus:#9a4a00;font-family:"BIZ UDPGothic","Hiragino Kaku Gothic ProN","Yu Gothic",Meiryo,system-ui,sans-serif;font-size:16px}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);line-height:1.6}button,input{font:inherit}button{cursor:pointer;min-height:44px;touch-action:manipulation}button:disabled,input:disabled{cursor:not-allowed;opacity:.55}button:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid var(--focus);outline-offset:3px}button{border:1px solid var(--line);border-radius:10px;background:#fff;color:var(--ink);padding:.6rem .85rem;font-weight:700}button:hover:not(:disabled){border-color:var(--accent);background:var(--accent-light)}button[aria-pressed=true]{background:var(--accent-light);border:2px solid var(--accent);color:#103d70}button.primary{background:var(--accent);color:#fff;border-color:var(--accent)}button.primary:hover:not(:disabled){background:#104782;color:#fff}button.secondary{color:var(--accent);border-color:#8babd2}h1,h2,h3,p{margin:0}h1{font-size:clamp(1.5rem,3.5vw,2rem);letter-spacing:.02em;line-height:1.3}h2{font-size:1.1rem;line-height:1.4}h3{font-size:.95rem}small,.muted{color:var(--muted);font-size:.83rem}.wrap{max-width:1440px;margin:auto;padding:clamp(.8rem,2.5vw,1.8rem)}header{background:#fff;border-bottom:1px solid var(--line)}header .wrap{display:flex;align-items:center;justify-content:space-between;gap:1rem;flex-wrap:wrap}.brand{font-size:.8rem;color:var(--accent);font-weight:700;letter-spacing:.08em}.privacy{padding:.45rem .75rem;border:1px solid var(--line);border-radius:8px;font-size:.82rem;font-weight:700}.intro{margin-bottom:1rem;color:var(--muted)}.workspace{display:grid;grid-template-columns:minmax(235px,.85fr) minmax(0,1.6fr) minmax(260px,.95fr);gap:1rem;align-items:start}.panel{background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:1rem;min-width:0}.panel-head{display:flex;justify-content:space-between;align-items:center;gap:.4rem;flex-wrap:wrap;margin-bottom:.8rem}.step{display:inline-flex;align-items:center;justify-content:center;border-radius:8px;width:1.9rem;height:1.9rem;background:var(--accent-light);color:#103d70;font-weight:800;margin-right:.35rem}.drop{border:2px dashed #8babd2;border-radius:12px;padding:1rem;text-align:center;background:#f7fbff;display:grid;gap:.65rem}.drop.dragging{border-color:var(--accent);background:#dbeafe}.drop button{width:100%}.file-toolbar{display:flex;justify-content:space-between;align-items:center;gap:.35rem;margin-top:.8rem;flex-wrap:wrap}.file-toolbar button{font-size:.8rem}.file-list{list-style:none;padding:0;margin:.55rem 0 0;display:grid;gap:.4rem;max-height:440px;overflow:auto}.file-row{display:flex;align-items:stretch;gap:.35rem;min-width:0}.file-choice{flex:1;min-width:0;display:flex;align-items:center;text-align:left;gap:.5rem;padding:.4rem;border-radius:8px}.file-choice img{object-fit:contain;border-radius:4px;background:var(--bg);flex:none}.file-text{min-width:0;display:grid;gap:.15rem}.file-name{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:.83rem}.file-meta{font-size:.72rem;font-weight:400;color:var(--muted);overflow-wrap:anywhere}.remove{padding:.35rem .45rem;font-size:.75rem}.empty{display:grid;place-items:center;min-height:200px;text-align:center;padding:1rem;color:var(--muted);background:#f8fafc;border:1px dashed var(--line);border-radius:10px}.file-empty{min-height:70px;padding:.65rem;text-align:center}.compare{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.65rem}.preview-card{min-width:0}.preview-card h3{margin-bottom:.35rem}.image-box{position:relative;min-height:160px;aspect-ratio:4/3;display:grid;place-items:center;overflow:hidden;border:1px solid var(--line);border-radius:8px;background-color:#fff;background-image:conic-gradient(#e6ebf2 25%,#fff 0 50%,#e6ebf2 0 75%,#fff 0);background-size:20px 20px}.image-box img{width:100%;height:100%;object-fit:contain;position:absolute;inset:0}.preview-card p{margin-top:.45rem;font-size:.8rem;color:var(--muted);overflow-wrap:anywhere}.preview-status{margin-top:.8rem;min-height:1.5rem;font-size:.85rem;font-weight:700;color:#103d70;overflow-wrap:anywhere}.selected-name{font-size:.9rem;font-weight:700;overflow-wrap:anywhere;margin-bottom:.75rem}.setting-group{border:0;padding:0;margin:0 0 1rem;min-width:0}.setting-group legend{font-weight:800;font-size:.91rem;margin-bottom:.5rem}.radio-grid,.presets{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.4rem}.radio-grid label{display:flex;align-items:center;gap:.35rem;min-height:44px;padding:.45rem .55rem;border:1px solid var(--line);border-radius:8px;font-size:.85rem;font-weight:700;cursor:pointer;overflow-wrap:anywhere}.radio-grid label:has(input:checked){border:2px solid var(--accent);background:var(--accent-light);color:#103d70}.radio-grid input{accent-color:var(--accent);width:18px;height:18px;flex:none;margin:0}.presets{margin:.55rem 0}.presets button{padding:.4rem;font-size:.85rem}.numeric{display:flex;align-items:center;gap:.6rem;margin:.65rem 0}.numeric input{width:100%;min-width:0;border:1px solid var(--line);border-radius:8px;padding:.5rem;height:44px}.numeric label{font-size:.85rem;font-weight:700;white-space:nowrap}input[type=range]{width:100%;accent-color:var(--accent);height:34px;cursor:pointer}.range-row{display:flex;justify-content:space-between;gap:.5rem;font-size:.85rem}.settings{border:0;padding:0;margin:0;min-width:0}.actions{display:grid;gap:.5rem;margin-top:1rem;border-top:1px solid var(--line);padding-top:1rem}.status-box{margin-top:1rem;background:#fff;border:1px solid var(--line);padding:.8rem 1rem;border-radius:10px}.status-box progress{width:100%;height:14px;accent-color:var(--accent)}#status{white-space:pre-wrap;overflow-wrap:anywhere;font-size:.86rem;color:var(--ink)}.notes{margin-top:1rem;background:#fff;border:1px solid var(--line);border-radius:10px;padding:.8rem 1rem;font-size:.85rem;color:var(--muted)}.notes summary{color:var(--ink);font-weight:700;cursor:pointer;min-height:32px}.notes p{margin:.4rem 0}footer{text-align:center;padding:1.5rem;color:var(--muted);font-size:.8rem}[hidden]{display:none!important}.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+@media(max-width:1020px){.workspace{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.files-panel{grid-column:1/-1}.file-list{max-height:230px;grid-template-columns:repeat(2,minmax(0,1fr))}.drop{grid-template-columns:minmax(0,1fr) minmax(120px,200px);align-items:center;text-align:left}.drop button{grid-column:2;grid-row:1/3}.compare{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:640px){.workspace{grid-template-columns:minmax(0,1fr)}.files-panel{grid-column:auto}.file-list{grid-template-columns:minmax(0,1fr);max-height:230px}.drop{grid-template-columns:minmax(0,1fr);text-align:center}.drop button{grid-column:auto;grid-row:auto}.compare{grid-template-columns:repeat(2,minmax(0,1fr))}.image-box{min-height:95px}.panel{padding:.8rem}.privacy{font-size:.75rem}}
+@media(max-width:350px){.compare{grid-template-columns:minmax(0,1fr)}.numeric label{white-space:normal}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation:none!important;transition:none!important}}
+</style></head><body>
+<header><div class="wrap"><div><p class="brand">先生のための便利ツール</p><h1>画像一括縮小ツール</h1></div><p class="privacy">端末内処理・画像を送信しません</p></div></header>
+<main class="wrap"><p class="intro">写真や教材画像をまとめて小さく。縦横比を保ったまま、必要なサイズで保存できます。</p>
+<div class="workspace">
+<section class="panel files-panel" aria-labelledby="files-title"><div class="panel-head"><h2 id="files-title"><span class="step" aria-hidden="true">1</span>画像を追加</h2></div>
+<div id="drop" class="drop"><strong>ここに画像をドロップ</strong><small>または、ボタンから複数選択</small><button type="button" class="primary" id="choose">画像を選ぶ</button></div>
+<input type="file" id="files" multiple accept="image/*,.heic,.heif,.avif" hidden>
+<div class="file-toolbar"><span id="count" class="muted">0 枚</span><button type="button" id="clear" disabled>全てクリア</button></div>
+<p id="empty-list" class="muted file-empty">まだ画像がありません。</p><ul id="file-list" class="file-list" aria-label="追加した画像"></ul>
+</section>
+<section class="panel" aria-labelledby="preview-title"><div class="panel-head"><h2 id="preview-title"><span class="step" aria-hidden="true">2</span>仕上がりを確認</h2></div>
+<div id="preview-empty" class="empty"><div><strong>画像を追加してください</strong><p class="muted">縮小前と縮小後を見比べられます。</p></div></div>
+<div id="compare" hidden><p class="selected-name" id="selected-name"></p><div class="compare">
+<div class="preview-card"><h3>縮小前</h3><div class="image-box"><img id="original" alt="選択した元画像"></div><p id="original-meta"></p></div>
+<div class="preview-card"><h3>縮小後</h3><div class="image-box"><img id="resized" alt="縮小後の画像" hidden><span class="muted" id="result-placeholder">未生成</span></div><p id="result-meta"></p></div>
+</div><p class="preview-status" id="preview-status" aria-live="polite"></p><p class="muted">プレビューは画面に収めて表示しています。保存サイズはピクセル数で確認できます。</p></div>
+</section>
+<section class="panel" aria-labelledby="save-title"><div class="panel-head"><h2 id="save-title"><span class="step" aria-hidden="true">3</span>設定して保存</h2></div>
+<fieldset id="settings" class="settings"><legend class="sr-only">画像の縮小・形式設定</legend>
+<fieldset class="setting-group"><legend>サイズの指定方法</legend><div class="radio-grid"><label><input type="radio" name="mode" value="scale" checked>縮小率</label><label><input type="radio" name="mode" value="edge">長辺サイズ</label></div>
+<div id="scale-settings"><div class="presets"><button type="button" data-scale="25">25%</button><button type="button" data-scale="50">50%</button><button type="button" data-scale="75">75%</button><button type="button" data-scale="100">100%</button></div><div class="numeric"><label for="scale-number">縮小率 (%)</label><input id="scale-number" type="number" min="1" max="100" value="50" inputmode="numeric"></div><label for="scale-range" class="sr-only">縮小率スライダー</label><input id="scale-range" type="range" min="1" max="100" value="50"></div>
+<div id="edge-settings" hidden><div class="presets"><button type="button" data-edge="800">800 px</button><button type="button" data-edge="1280">1280 px</button><button type="button" data-edge="1920">1920 px</button><button type="button" data-edge="2560">2560 px</button></div><div class="numeric"><label for="edge-number">長辺 (px)</label><input id="edge-number" type="number" min="1" max="8192" value="1920" inputmode="numeric"></div><p class="muted">元画像より大きくはしません。</p></div>
+</fieldset>
+<fieldset class="setting-group"><legend>保存形式</legend><div class="radio-grid"><label><input type="radio" name="format" value="original" checked>元の形式</label><label><input type="radio" name="format" value="image/jpeg">JPEG</label><label><input type="radio" name="format" value="image/png">PNG</label><label><input type="radio" name="format" value="image/webp">WebP</label></div><p class="muted" style="margin-top:.4rem">元の形式はJPEG・PNG・WebPを維持し、それ以外はPNGへ変換します。</p></fieldset>
+<fieldset class="setting-group"><legend>保存画質</legend><div class="range-row"><label for="quality">画質</label><output id="quality-value" for="quality">90%</output></div><input type="range" id="quality" min="10" max="100" value="90"><p class="muted" id="quality-hint">JPEG・WebPに適用されます。</p></fieldset></fieldset>
+<div class="actions"><button class="primary" type="button" id="save-all" disabled>全画像をZIPで保存</button><button class="secondary" type="button" id="save-one" disabled>選択中の画像を保存</button><button type="button" id="cancel" hidden>一括処理を中止</button><small>ファイル名の末尾に _small を追加します。元画像は上書きしません。</small></div>
+</section>
 </div>
-
-<input type="file" id="file-input" multiple accept="image/*">
-
-<script>
-let files = [];
-let activeIndex = -1;
-
-const fileInput = document.getElementById('file-input');
-const fileList = document.getElementById('file-list');
-const previewImg = document.getElementById('preview-img');
-const rScale = document.getElementById('r-scale');
-
-fileInput.onchange = (e) => {
-  Array.from(e.target.files).forEach(file => {
-    const reader = new FileReader();
-    reader.onload = (ev) => {
-      const img = new Image();
-      img.onload = () => {
-        // ファイル名から拡張子を分離して _small を付けやすくする
-        const lastDot = file.name.lastIndexOf('.');
-        const baseName = lastDot !== -1 ? file.name.substring(0, lastDot) : file.name;
-        const ext = lastDot !== -1 ? file.name.substring(lastDot) : '';
-        
-        files.push({
-          originalName: file.name,
-          newName: baseName + '_small' + ext, // ここで末尾に付与
-          img: img,
-          originalW: img.width,
-          originalH: img.height,
-          type: file.type
-        });
-        renderList();
-        if (activeIndex === -1) select(0);
-      };
-      img.src = ev.target.result;
-    };
-    reader.readAsDataURL(file);
-  });
-};
-
-function renderList() {
-  fileList.innerHTML = '';
-  files.forEach((f, i) => {
-    const div = document.createElement('div');
-    div.className = 'file-item' + (i === activeIndex ? ' active' : '');
-    div.innerHTML = `
-      <img class="file-thumb" src="${f.img.src}">
-      <div class="file-info">
-        <div class="file-name">${f.newName}</div>
-        <div class="file-meta">${f.originalW}x${f.originalH} → 縮小後表示</div>
-      </div>
-    `;
-    div.onclick = () => select(i);
-    fileList.appendChild(div);
-  });
-  updateUI();
-}
-
-function select(index) {
-  activeIndex = index;
-  const f = files[activeIndex];
-  document.getElementById('empty-msg').style.display = 'none';
-  previewImg.style.display = 'block';
-  previewImg.src = f.img.src;
-  renderList();
-  updateResolutionInfo();
-}
-
-function updateResolutionInfo() {
-  if (activeIndex === -1) return;
-  const f = files[activeIndex];
-  const scale = rScale.value / 100;
-  const newW = Math.round(f.originalW * scale);
-  const newH = Math.round(f.originalH * scale);
-  document.getElementById('v-scale').textContent = rScale.value + '%';
-  document.getElementById('res-info').innerHTML = `
-    元: ${f.originalW} x ${f.originalH} px<br>
-    新: <span>${newW} x ${newH} px</span>
-  `;
-}
-
-function processedCanvas(f) {
-  const canvas = document.createElement('canvas');
-  const scale = rScale.value / 100;
-  canvas.width = Math.round(f.originalW * scale);
-  canvas.height = Math.round(f.originalH * scale);
-  canvas.getContext('2d').drawImage(f.img, 0, 0, canvas.width, canvas.height);
-  return canvas;
-}
-
-// 個別保存
-document.getElementById('dl-btn').onclick = () => {
-  const f = files[activeIndex];
-  const canvas = processedCanvas(f);
-  const link = document.createElement('a');
-  link.download = f.newName;
-  link.href = canvas.toDataURL(f.type, 0.9);
-  link.click();
-};
-
-// 一括保存
-document.getElementById('zip-btn').onclick = async () => {
-  const zip = new JSZip();
-  for (const f of files) {
-    const canvas = processedCanvas(f);
-    const base64 = canvas.toDataURL(f.type, 0.9).split(',')[1];
-    zip.file(f.newName, base64, {base64: true});
+<div class="status-box"><progress id="progress" aria-label="処理の進み具合" max="1" value="0" hidden></progress><p id="status" role="status" aria-live="polite" aria-atomic="true">画像を選んでください。</p></div>
+<details class="notes"><summary>使い方・対応形式・注意点</summary><p>すべての画像に同じ設定を適用します。JPEGは写真向け、PNGは透明背景や教材の図向け、WebPはWeb掲載向けです。JPEGでは透明部分を白に変換します。</p><p>画像は端末内のブラウザで処理します。元ファイル・写真のEXIFなどのメタデータは出力に引き継ぎません。アニメーション画像は静止画化され、HEIC等はブラウザが読み込める場合のみ対応します。</p><p>最大100枚、入力1枚50MB・合計200MB・1枚4000万画素、出力長辺8192px・1600万画素、ZIP画像データ合計180MBが上限です。端末のメモリやブラウザ制限により、上限内でも処理できないことがあります。小分けにしてお試しください。</p><p>画像リストはページを閉じると消えます。外部通信やアカウント登録、クラウド保存は行いません。ページを開いた後は追加の通信なしで処理できます。</p></details>
+<noscript><p>このツールの使用にはJavaScriptが必要です。</p></noscript>
+</main><footer><p>「あったらいいのに」を、作ってる。</p><p>© 2026 野村晃一 All rights reserved.</p></footer>
+<script id="engine">
+const engine = (function makeEngine(){
+  const MIME={"image/jpeg":"jpg","image/png":"png","image/webp":"webp"};
+  const MAX_OUTPUT=16000000, MAX_SIDE=8192, MAX_ZIP=180*1024*1024;
+  function clamp(value,min,max,fallback){const n=Number(value);return String(value).trim()!==""&&Number.isFinite(n)?Math.min(max,Math.max(min,Math.round(n))):fallback;}
+  function dimensions(w,h,mode,value){
+    if(!Number.isInteger(w)||!Number.isInteger(h)||w<1||h<1)throw Error("画像サイズが不正です");
+    const ratio=mode==="edge"?Math.min(1,clamp(value,1,MAX_SIDE,1920)/Math.max(w,h)):clamp(value,1,100,50)/100;
+    return {w:Math.max(1,Math.round(w*ratio)),h:Math.max(1,Math.round(h*ratio))};
   }
-  const content = await zip.generateAsync({type:"blob"});
-  const link = document.createElement('a');
-  link.href = URL.createObjectURL(content);
-  link.download = `images_resized_all.zip`;
-  link.click();
-};
-
-rScale.oninput = updateResolutionInfo;
-function updateUI() {
-  const hasFiles = files.length > 0;
-  document.getElementById('dl-btn').disabled = !hasFiles;
-  document.getElementById('zip-btn').disabled = !hasFiles;
-}
+  function validOutput(w,h){return Number.isInteger(w)&&Number.isInteger(h)&&w>=1&&h>=1&&w<=MAX_SIDE&&h<=MAX_SIDE&&w*h<=MAX_OUTPUT;}
+  function mimeFor(source,choice,name=""){
+    if(MIME[choice])return choice;
+    const mime=String(source).toLowerCase();
+    if(MIME[mime])return mime;
+    if(!mime){const ext=name.split(".").pop().toLowerCase();if(ext==="jpg"||ext==="jpeg")return "image/jpeg";if(ext==="webp")return "image/webp";}
+    return "image/png";
+  }
+  function cleanBase(name){
+    const base=String(name).replace(/\.[^.]+$/,"").replace(/[\/\\:*?"<>|\u0000-\u001f\u007f]/g,"_").replace(/^[.\s]+|[.\s]+$/g,"");
+    return Array.from(base||"image").slice(0,120).join("");
+  }
+  function outputName(name,mime,used=new Set()){
+    const base=cleanBase(name)+"_small", ext=MIME[mime]||"png";
+    let candidate=base+"."+ext,n=2;
+    while(used.has(candidate.toLowerCase()))candidate=base+"_"+n++ +"."+ext;
+    used.add(candidate.toLowerCase());return candidate;
+  }
+  function utf8(value){
+    const a=[];
+    for(const char of String(value)){
+      let c=char.codePointAt(0);if(c>=0xd800&&c<=0xdfff)c=0xfffd;
+      if(c<128)a.push(c);
+      else if(c<2048)a.push(192|(c>>6),128|(c&63));
+      else if(c<65536)a.push(224|(c>>12),128|((c>>6)&63),128|(c&63));
+      else a.push(240|(c>>18),128|((c>>12)&63),128|((c>>6)&63),128|(c&63));
+    }return Uint8Array.from(a);
+  }
+  const crcTable=Uint32Array.from({length:256},(_,n)=>{let c=n;for(let j=0;j<8;j++)c=(c&1)?(0xedb88320^(c>>>1)):(c>>>1);return c>>>0;});
+  function crc32(bytes){let c=0xffffffff;for(const b of bytes)c=crcTable[(c^b)&255]^(c>>>8);return (c^0xffffffff)>>>0;}
+  function zipParts(entries){
+    if(!entries.length||entries.length>100)throw Error("ZIPのファイル数が上限外です");
+    const local=[],central=[];let offset=0,centralSize=0,total=0;
+    for(const entry of entries){
+      const filename=String(entry.name);
+      if(!filename||/[\/\\\u0000-\u001f]/.test(filename)||filename==="."||filename==="..")throw Error("ZIPファイル名が不正です");
+      const name=utf8(filename), bytes=entry.bytes;
+      if(!(bytes instanceof Uint8Array)||name.length>65535)throw Error("ZIPデータが不正です");
+      total+=bytes.length;if(total>MAX_ZIP)throw Error("ZIPの容量上限を超えています");
+      const crc=crc32(bytes),lh=new Uint8Array(30+name.length),l=new DataView(lh.buffer);
+      l.setUint32(0,0x04034b50,true);l.setUint16(4,20,true);l.setUint16(6,0x0800,true);l.setUint16(12,0x21,true);
+      l.setUint32(14,crc,true);l.setUint32(18,bytes.length,true);l.setUint32(22,bytes.length,true);l.setUint16(26,name.length,true);lh.set(name,30);
+      const ch=new Uint8Array(46+name.length),c=new DataView(ch.buffer);
+      c.setUint32(0,0x02014b50,true);c.setUint16(4,20,true);c.setUint16(6,20,true);c.setUint16(8,0x0800,true);c.setUint16(14,0x21,true);
+      c.setUint32(16,crc,true);c.setUint32(20,bytes.length,true);c.setUint32(24,bytes.length,true);c.setUint16(28,name.length,true);c.setUint32(42,offset,true);ch.set(name,46);
+      local.push(lh,bytes);central.push(ch);offset+=lh.length+bytes.length;centralSize+=ch.length;
+    }
+    const end=new Uint8Array(22),e=new DataView(end.buffer);
+    e.setUint32(0,0x06054b50,true);e.setUint16(8,entries.length,true);e.setUint16(10,entries.length,true);e.setUint32(12,centralSize,true);e.setUint32(16,offset,true);
+    return [...local,...central,end];
+  }
+  return {dimensions,clamp,validOutput,mimeFor,outputName,utf8,crc32,zipParts,MAX_ZIP};
+})();
 </script>
-<footer style="border-top: 0.5px solid #e0e0e0; padding: 1.5rem 0 1rem; text-align: center;"> <p style="font-size: 15px; color: #888; margin: 0 0 4px;">「あったらいいのに」を、作ってる。</p> <p style="font-size: 12px; color: #aaa; margin: 0;">© 2026 野村晃一 All rights reserved.</p> </footer> 
-</body>
-</html>
+<script>
+(function boot(){
+  "use strict";
+  const E=engine,$=id=>document.getElementById(id);
+  const input=$("files"), list=$("file-list"), drop=$("drop"), status=$("status"), previewStatus=$("preview-status"), progress=$("progress");
+  const controls=$("settings"), original=$("original"), resized=$("resized");
+  let items=[],selected=null,nextId=1,busy=false,cancelled=false,previewVersion=0,previewTimer=0,originalUrl="",resultUrl="";
+  let originalId=null;
+  const MAX_FILES=100, MAX_INPUT=200*1024*1024, MAX_FILE=50*1024*1024,MAX_PIXELS=40000000;
+  const formatBytes=n=>n>=1024*1024?(n/1024/1024).toFixed(2)+" MB":n>=1024?(n/1024).toFixed(1)+" KB":n+" B";
+  const message=e=>e instanceof Error?e.message:String(e);
+  function say(msg){status.textContent=msg;}
+  function active(){return items.find(x=>x.id===selected);}
+  function options(){
+    const mode=document.querySelector('input[name="mode"]:checked').value;
+    return {mode,value:mode==="scale"?E.clamp($("scale-number").value,1,100,50):E.clamp($("edge-number").value,1,8192,1920),format:document.querySelector('input[name="format"]:checked').value,quality:Number($("quality").value)/100};
+  }
+  function resultInfo(item,opt=options()){
+    const d=E.dimensions(item.w,item.h,opt.mode,opt.value),mime=E.mimeFor(item.file.type,opt.format,item.file.name);
+    return {...d,mime};
+  }
+  function updateSettings(){
+    const opt=options();
+    $("scale-settings").hidden=opt.mode!=="scale";$("edge-settings").hidden=opt.mode!=="edge";
+    $("quality-value").textContent=$("quality").value+"%";
+    const qualityDisabled=opt.format==="image/png"||(opt.format==="original"&&items.length>0&&items.every(x=>E.mimeFor(x.file.type,"original",x.file.name)==="image/png"));
+    $("quality").disabled=qualityDisabled;
+    $("quality-hint").textContent=qualityDisabled?"PNGは画質指定の対象外です。":"JPEG・WebPに適用されます。";
+    for(const btn of document.querySelectorAll("[data-scale]"))btn.setAttribute("aria-pressed",String(opt.mode==="scale"&&Number(btn.dataset.scale)===opt.value));
+    for(const btn of document.querySelectorAll("[data-edge]"))btn.setAttribute("aria-pressed",String(opt.mode==="edge"&&Number(btn.dataset.edge)===opt.value));
+  }
+  function setBusy(on,canCancel=false){
+    busy=on;controls.disabled=on;input.disabled=on;$("choose").disabled=on;
+    $("cancel").hidden=!on||!canCancel;$("cancel").disabled=false;
+    progress.hidden=!on;if(on){progress.value=0;progress.max=1;}
+    render();
+    if(!on) schedulePreview();
+    else {previewVersion++;clearTimeout(previewTimer);previewStatus.textContent="処理中です。";}
+  }
+  function render(){
+    updateSettings();
+    const opt=options(),f=active();
+    $("count").textContent=items.length+" 枚 ・ "+formatBytes(items.reduce((sum,x)=>sum+x.file.size,0));
+    $("empty-list").hidden=items.length>0;
+    $("clear").disabled=busy||!items.length;$("save-one").disabled=busy||!f;
+    $("save-all").disabled=busy||!items.length;
+    $("preview-empty").hidden=!!f;$("compare").hidden=!f;
+    list.replaceChildren();
+    for(const item of items){
+      const li=document.createElement("li"),button=document.createElement("button"),img=document.createElement("img"),body=document.createElement("span"),name=document.createElement("span"),meta=document.createElement("span"),remove=document.createElement("button");
+      li.className="file-row";button.className="file-choice";button.type="button";button.dataset.id=String(item.id);
+      button.setAttribute("aria-pressed",String(item.id===selected));button.disabled=busy;
+      img.src=item.thumb;img.alt="";img.loading="lazy";img.width=48;img.height=48;
+      body.className="file-text";name.className="file-name";name.textContent=item.file.name;name.title=item.file.name;
+      meta.className="file-meta";const d=resultInfo(item,opt);meta.textContent=item.w+" × "+item.h+" → "+d.w+" × "+d.h+" px";
+      body.append(name,meta);button.append(img,body);
+      button.addEventListener("click",()=>{selected=item.id;render();list.querySelector('[data-id="'+item.id+'"]')?.focus();schedulePreview();});
+      remove.type="button";remove.className="remove";remove.textContent="削除";remove.setAttribute("aria-label",item.file.name+" を削除");remove.disabled=busy;remove.addEventListener("click",()=>removeItem(item.id));
+      li.append(button,remove);list.append(li);
+    }
+    if(f){
+      const d=resultInfo(f,opt);$("selected-name").textContent=f.file.name;
+      $("original-meta").textContent=f.w+" × "+f.h+" px ・ "+formatBytes(f.file.size);
+      $("result-meta").textContent=d.w+" × "+d.h+" px ・ "+d.mime.split("/")[1].toUpperCase();
+    }
+  }
+  function clearResult(){if(resultUrl){URL.revokeObjectURL(resultUrl);resultUrl="";}resized.removeAttribute("src");resized.hidden=true;$("result-placeholder").hidden=false;}
+  function syncOriginal(){
+    const f=active();
+    if(f?.id===originalId)return;
+    if(originalUrl){URL.revokeObjectURL(originalUrl);originalUrl="";}
+    original.removeAttribute("src");originalId=f?.id??null;
+    if(f){originalUrl=URL.createObjectURL(f.file);original.src=originalUrl;}
+  }
+  async function withImage(file,fn){
+    const url=URL.createObjectURL(file),img=new Image();
+    try{
+      await new Promise((resolve,reject)=>{img.onload=resolve;img.onerror=()=>reject(Error("この形式を読み込めません"));img.src=url;});
+      if(!img.naturalWidth||!img.naturalHeight)throw Error("画像サイズを取得できません");
+      return await fn(img);
+    }finally{img.onload=null;img.onerror=null;img.removeAttribute("src");URL.revokeObjectURL(url);}
+  }
+  function encode(canvas,mime,quality){
+    return new Promise((resolve,reject)=>{
+      try{canvas.toBlob(blob=>{if(!blob||!blob.size){reject(Error("画像の生成に失敗しました。サイズを小さくしてください"));return;}if(blob.type!==mime){reject(Error("このブラウザは指定形式での保存に対応していません"));return;}resolve(blob);},mime,quality);}
+      catch(e){reject(e);}
+    });
+  }
+  async function canvasBlob(img,w,h,mime,quality){
+    if(!E.validOutput(w,h))throw Error("出力上限（長辺8192px・1600万画素）を超えています。縮小率を下げてください");
+    const c=document.createElement("canvas");c.width=w;c.height=h;
+    try{
+      const ctx=c.getContext("2d");if(!ctx)throw Error("画像処理を開始できません");
+      if(mime==="image/jpeg"){ctx.fillStyle="#fff";ctx.fillRect(0,0,w,h);}
+      ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality="high";ctx.drawImage(img,0,0,w,h);
+      return await encode(c,mime,quality);
+    }finally{c.width=1;c.height=1;}
+  }
+  async function process(item,opt){
+    const d=resultInfo(item,opt);
+    if(!E.validOutput(d.w,d.h))throw Error("出力上限を超えています。縮小率を下げてください");
+    return withImage(item.file,img=>canvasBlob(img,d.w,d.h,d.mime,opt.quality));
+  }
+  function schedulePreview(){
+    const version=++previewVersion;clearTimeout(previewTimer);syncOriginal();clearResult();
+    const f=active();if(!f){previewStatus.textContent="";return;}
+    if(busy)return;
+    previewStatus.textContent="縮小後のプレビューを生成します…";
+    const opt=options();
+    previewTimer=setTimeout(async()=>{
+      try{
+        const blob=await process(f,opt);
+        if(version!==previewVersion||busy)return;
+        resultUrl=URL.createObjectURL(blob);resized.src=resultUrl;resized.hidden=false;$("result-placeholder").hidden=true;
+        const d=resultInfo(f,opt);$("result-meta").textContent=d.w+" × "+d.h+" px ・ "+d.mime.split("/")[1].toUpperCase()+" ・ "+formatBytes(blob.size);
+        const reduction=Math.round((1-blob.size/f.file.size)*100);
+        previewStatus.textContent=reduction>=0?"元画像から約 "+reduction+"% 容量減":"元画像より約 "+(-reduction)+"% 容量増";
+      }catch(e){if(version===previewVersion&&!busy)previewStatus.textContent=message(e);}
+    },220);
+  }
+  function report(prefix,errors){say(prefix+(errors.length?"\n"+errors.length+" 件のエラー：\n"+errors.slice(0,8).join("\n")+(errors.length>8?"\nほか "+(errors.length-8)+" 件":""):""));}
+  function removeItem(id){
+    if(busy)return;const index=items.findIndex(x=>x.id===id);if(index<0)return;
+    URL.revokeObjectURL(items[index].thumb);items.splice(index,1);
+    if(selected===id)selected=items[Math.min(index,items.length-1)]?.id??null;
+    render();schedulePreview();say("画像をリストから削除しました。元ファイルは変更していません。");
+    if(selected)list.querySelector('[data-id="'+selected+'"]')?.focus();else $("choose").focus();
+  }
+  async function addFiles(files){
+    if(busy||!files.length)return;
+    setBusy(true);const errors=[];let added=0,total=items.reduce((s,x)=>s+x.file.size,0);
+    try{
+      progress.max=files.length;
+      for(let i=0;i<files.length;i++){
+        const file=files[i];say("読み込み中 "+(i+1)+" / "+files.length+"："+file.name);
+        try{
+          if(items.length>=MAX_FILES)throw Error("最大100枚までです");
+          if(!file.size||file.size>MAX_FILE||total+file.size>MAX_INPUT)throw Error("容量上限（1枚50MB・合計200MB）を超えています");
+          if(/svg/i.test(file.type)||/\.svgz?$/i.test(file.name)||!(/^image\//i.test(file.type)||/\.(jpe?g|png|webp|gif|bmp|avif|heic|heif|tiff?|ico)$/i.test(file.name)))throw Error("対応する画像ファイルを選んでください（SVGは対象外）");
+          const info=await withImage(file,async img=>{
+            const w=img.naturalWidth,h=img.naturalHeight;if(w*h>MAX_PIXELS)throw Error("4000万画素を超えています");
+            const d=E.dimensions(w,h,"edge",128);const blob=await canvasBlob(img,d.w,d.h,"image/png",1);
+            return {w,h,thumb:URL.createObjectURL(blob)};
+          });
+          const id=nextId++;items.push({file,id,...info});total+=file.size;added++;if(selected===null)selected=id;
+        }catch(e){errors.push(file.name+"： "+message(e));}
+        progress.value=i+1;
+      }
+      report(added+" 枚追加しました。",errors);
+    }finally{input.value="";setBusy(false);}
+  }
+  function download(blob,name){
+    const url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download=name;document.body.append(a);a.click();a.remove();
+    setTimeout(()=>URL.revokeObjectURL(url),60000);
+  }
+  async function saveOne(){
+    const f=active();if(!f||busy)return;const opt=options();setBusy(true);
+    try{say("画像を生成中…");const blob=await process(f,opt);download(blob,E.outputName(f.file.name,blob.type));progress.value=1;say("ダウンロードを開始しました。 "+formatBytes(blob.size));}
+    catch(e){say("保存できませんでした： "+message(e));}
+    finally{setBusy(false);}
+  }
+  async function saveAll(){
+    if(busy||!items.length)return;
+    const opt=options(),entries=[],errors=[],used=new Set();let total=0;
+    cancelled=false;setBusy(true,true);progress.max=items.length;
+    try{
+      for(let i=0;i<items.length;i++){
+        if(cancelled)break;const f=items[i];say("変換中 "+(i+1)+" / "+items.length+"："+f.file.name);
+        try{
+          const blob=await process(f,opt);if(cancelled)break;
+          if(total+blob.size>E.MAX_ZIP)throw Error("ZIP出力の合計180MB上限を超えます");
+          const bytes=new Uint8Array(await blob.arrayBuffer());if(cancelled)break;
+          entries.push({name:E.outputName(f.file.name,blob.type,used),bytes});total+=bytes.length;
+        }catch(e){errors.push(f.file.name+"： "+message(e));}
+        progress.value=i+1;
+        await new Promise(resolve=>setTimeout(resolve,0));
+      }
+      if(cancelled){say("一括保存を中止しました。ファイルは保存していません。");return;}
+      if(!entries.length){report("保存できる画像がありません。",errors);return;}
+      say("ZIPを作成しています…");await new Promise(resolve=>setTimeout(resolve,0));if(cancelled){say("一括保存を中止しました。");return;}
+      const blob=new Blob(E.zipParts(entries),{type:"application/zip"});download(blob,"images_resized_all.zip");
+      report(entries.length+" / "+items.length+" 枚のZIPダウンロードを開始しました。"+(errors.length?" 失敗した画像は含まれません。":""),errors);
+    }catch(e){say("ZIPを保存できませんでした： "+message(e));}
+    finally{setBusy(false);}
+  }
+  $("choose").addEventListener("click",()=>input.click());
+  input.addEventListener("change",()=>addFiles(Array.from(input.files)));
+  $("clear").addEventListener("click",()=>{if(busy)return;for(const f of items)URL.revokeObjectURL(f.thumb);items=[];selected=null;render();schedulePreview();say("リストをクリアしました。元ファイルは変更していません。");$("choose").focus();});
+  $("save-one").addEventListener("click",saveOne);$("save-all").addEventListener("click",saveAll);
+  $("cancel").addEventListener("click",()=>{cancelled=true;$("cancel").disabled=true;say("中止しています…");});
+  for(const event of ["dragenter","dragover"]){document.addEventListener(event,e=>{if(!Array.from(e.dataTransfer?.types||[]).includes("Files"))return;e.preventDefault();if(e.dataTransfer)e.dataTransfer.dropEffect=busy?"none":"copy";if(!busy)drop.classList.add("dragging");});}
+  document.addEventListener("dragleave",e=>{if(!e.relatedTarget)drop.classList.remove("dragging");});
+  document.addEventListener("drop",e=>{const files=Array.from(e.dataTransfer?.files||[]);if(!files.length)return;e.preventDefault();drop.classList.remove("dragging");if(!busy)addFiles(files);});
+  const changed=()=>{render();schedulePreview();};
+  controls.addEventListener("change",e=>{if(e.target.name==="mode"||e.target.name==="format")changed();});
+  $("scale-range").addEventListener("input",()=>{$("scale-number").value=$("scale-range").value;changed();});
+  $("scale-number").addEventListener("change",()=>{const v=E.clamp($("scale-number").value,1,100,50);$("scale-number").value=v;$("scale-range").value=v;changed();});
+  $("edge-number").addEventListener("change",()=>{$("edge-number").value=E.clamp($("edge-number").value,1,8192,1920);changed();});
+  $("quality").addEventListener("input",changed);
+  for(const b of document.querySelectorAll("[data-scale]"))b.addEventListener("click",()=>{$("scale-number").value=b.dataset.scale;$("scale-range").value=b.dataset.scale;changed();});
+  for(const b of document.querySelectorAll("[data-edge]"))b.addEventListener("click",()=>{$("edge-number").value=b.dataset.edge;changed();});
+  render();
+})();
+</script>
+</body></html>
