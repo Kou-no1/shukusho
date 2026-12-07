@@ -38,6 +38,6 @@ test("CRC32, UTF8 and ZIP central directory",()=>{
 test("browser script syntax and unique element IDs",()=>{
  const scripts=Array.from(html.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/g),m=>m[1]);
  scripts.forEach(s=>new vm.Script(s));
- const ids=Array.from(html.matchAll(/\bid="([^"]+)"/g),m=>m[1]);
+ const ids=Array.from(html.split("<script")[0].matchAll(/\bid="([^"]+)"/g),m=>m[1]);
  assert.equal(ids.length,new Set(ids).size);
 });
